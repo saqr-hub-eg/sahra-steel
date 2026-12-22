@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#12140f">
+<meta name="mobile-web-app-capable" content="yes">
+<title>صحراء الفولاذ</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0d0f0b;color:#e8e2d2;
+  font-family:system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif}
+#app{position:fixed;inset:0;overflow:hidden}
+canvas{position:absolute;inset:0;display:block;touch-action:none}
+#gl{z-index:1;background:#0d0f0b}
+#fx{z-index:2;pointer-events:none}
+.screen{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column}
+.hidden{display:none!important}
+.center{align-items:center;justify-content:center;background:rgba(8,10,7,.82)}
+#screen-title{justify-content:flex-start;padding:calc(env(safe-area-inset-top,0px) + 22px) 16px calc(env(safe-area-inset-bottom,0px) + 18px);background:linear-gradient(180deg,rgba(8,10,7,.62) 0%,rgba(8,10,7,.12) 34%,rgba(8,10,7,.15) 58%,rgba(8,10,7,.88) 100%)}
+
+/* ===== boot ===== */
+#screen-boot{background:#0d0f0b}
+.boot-mark{width:64px;height:64px;border:2px solid #4a5340;border-top-color:#d9a227;border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.boot-txt{margin-top:14px;font-size:14px;color:#9aa08c;letter-spacing:.5px}
+
+/* ===== titles ===== */
+.title-wrap{text-align:center;flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:12px}
+.crest{width:74px;height:88px;margin:0 auto 12px;
+  background:linear-gradient(180deg,#c9b283,#8d7a52);
+  clip-path:polygon(50% 0,100% 14%,100% 62%,50% 100%,0 62%,0 14%);
+  box-shadow:0 6px 18px rgba(0,0,0,.5);position:relative}
+.crest::after{content:"";position:absolute;inset:9px;background:#2b3024;
+  clip-path:polygon(50% 0,100% 14%,100% 62%,50% 100%,0 62%,0 14%)}
+.crest.small{width:44px;height:52px}
+h1{margin:0;font-size:32px;letter-spacing:1px;text-shadow:0 3px 10px rgba(0,0,0,.8);font-weight:800}
+.sub{margin-top:6px;font-size:13px;color:#a9ae97;letter-spacing:2px}
+.menu{display:flex;flex-direction:column;gap:10px;margin-bottom:4px}
+.menu-row{display:flex;gap:10px}
+.hint{text-align:center;font-size:12px;color:#7d8472;margin-top:6px}
+
+.btn{appearance:none;border:1px solid #59604a;background:linear-gradient(180deg,#3a4033,#262b20);
+  color:#e8e2d2;border-radius:12px;padding:15px 14px;font-size:16px;font-weight:700;
+  font-family:inherit;letter-spacing:.3px;box-shadow:0 3px 0 #171a12,0 6px 14px rgba(0,0,0,.4);
+  transition:transform .06s ease,filter .12s ease;min-height:52px}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #171a12}
+.btn.wide{width:100%;display:block}
+.btn.primary{background:linear-gradient(180deg,#8d6f24,#6b5318);border-color:#c8a244;color:#fff6dd;
+  box-shadow:0 3px 0 #3d2f0c,0 6px 16px rgba(0,0,0,.45)}
+.btn.danger{background:linear-gradient(180deg,#6d2b22,#4a1c16);border-color:#8d4034;color:#ffdcd4}
+.icon-btn{appearance:none;border:1px solid #4c5340;background:rgba(30,34,26,.85);color:#d6d0bf;
+  width:44px;height:44px;min-width:44px;border-radius:10px;font-size:16px;font-family:inherit;font-weight:700}
+.mini-btn{appearance:none;border:none;background:transparent;color:#b9bda9;font-size:20px;width:30px;height:30px}
+
+/* ===== stages ===== */
+#screen-stages{padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);
+  background:linear-gradient(180deg,rgba(8,10,7,.92),rgba(8,10,7,.75))}
+.stages-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.stages-head h2{margin:0;font-size:20px}
+.stage-list{display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+.stage-card{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;
+  border:1px solid #4b5240;background:linear-gradient(180deg,rgba(52,58,44,.92),rgba(30,34,26,.92));
+  box-shadow:0 4px 14px rgba(0,0,0,.4);text-align:right;font-family:inherit;color:#e8e2d2;width:100%}
+.stage-card:active{transform:translateY(1px)}
+.stage-card.locked{opacity:.5;filter:grayscale(.6)}
+.stage-num{width:44px;height:44px;min-width:44px;border-radius:10px;background:#1e221a;border:1px solid #59604a;
+  display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;color:#d9a227}
+.stage-meta{flex:1}
+.stage-name{font-size:17px;font-weight:800}
+.stage-desc{font-size:12px;color:#a9ae97;margin-top:3px;line-height:1.4}
+.stage-tag{font-size:11px;color:#d9a227;margin-top:5px;letter-spacing:.5px}
+
+/* ===== HUD ===== */
+#hud{pointer-events:none}
+#hud button{pointer-events:auto}
+#topbar{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 10px;
+  background:linear-gradient(180deg,rgba(10,12,9,.94),rgba(10,12,9,.6) 70%,transparent)}
+.hud-top-row{display:flex;align-items:center;gap:10px}
+#stageLabel{font-size:14px;font-weight:800;color:#e8e2d2;letter-spacing:.5px;flex:1;text-align:center}
+#resWrap{display:flex;gap:8px}
+.res{display:flex;align-items:center;gap:5px;background:rgba(24,28,21,.9);border:1px solid #4a5240;
+  border-radius:9px;padding:5px 8px;font-size:14px;font-weight:800;min-width:64px;justify-content:center}
+.res b{font-variant-numeric:tabular-nums;font-size:14px}
+.ico{width:14px;height:14px;display:inline-block;border-radius:2px}
+.ico-steel{background:linear-gradient(180deg,#cfd8e2,#7c8894);box-shadow:inset 0 0 0 1px #232930}
+.ico-men{background:linear-gradient(180deg,#e0c78c,#9a8554);border-radius:50% 50% 3px 3px}
+.hud-bars{margin-top:8px;display:flex;flex-direction:column;gap:5px}
+.hp-line{display:flex;align-items:center;gap:8px}
+.hp-name{font-size:11px;color:#c8cbb6;min-width:58px;text-align:right;text-shadow:0 1px 2px #000}
+.hp-bar{flex:1;height:9px;border-radius:5px;background:#20241c;border:1px solid #454c3c;overflow:hidden}
+.hp-bar.small{height:8px;margin-top:6px}
+.hp-fill{display:block;height:100%;width:100%;border-radius:4px;transition:width .18s linear}
+.hp-fill.p{background:linear-gradient(90deg,#6fae4f,#9ed36b)}
+.hp-fill.e{background:linear-gradient(90deg,#a8402f,#d3654a)}
+
+#bottombar{position:absolute;bottom:0;left:0;right:0;display:flex;gap:6px;
+  padding:8px 8px calc(env(safe-area-inset-bottom,0px) + 8px);
+  background:linear-gradient(0deg,rgba(10,12,9,.97),rgba(10,12,9,.75) 75%,transparent)}
+.unit-btn{flex:1;appearance:none;font-family:inherit;color:#e8e2d2;border:1px solid #4f5742;
+  background:linear-gradient(180deg,#39402f,#22271c);border-radius:12px;padding:7px 3px 6px;
+  display:flex;flex-direction:column;align-items:center;gap:2px;min-height:74px;
+  box-shadow:0 3px 0 #15180f;transition:transform .06s ease}
+.unit-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #15180f}
+.unit-btn.off{opacity:.42}
+.unit-btn.stance{background:linear-gradient(180deg,#4a3a26,#2c2317);border-color:#6d5738}
+.u-ico{width:26px;height:26px;display:block}
+.u-ico svg{width:26px;height:26px;fill:#d7cba7}
+.u-name{font-size:13px;font-weight:800;letter-spacing:.2px}
+.u-cost{display:flex;align-items:center;gap:3px;font-size:10px;color:#b7bca7;font-style:normal}
+.u-cost em{font-style:normal;font-variant-numeric:tabular-nums}
+.c-steel{width:7px;height:7px;background:#93a0ad;border-radius:1px;display:inline-block}
+.c-men{width:7px;height:7px;background:#bda571;border-radius:50% 50% 2px 2px;display:inline-block}
+.stance-sub{font-size:10px;color:#c3b795}
+
+#selPanel{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);right:10px;left:10px;
+  background:rgba(20,24,17,.95);border:1px solid #59604a;border-radius:12px;padding:10px 12px;
+  box-shadow:0 6px 18px rgba(0,0,0,.5);pointer-events:auto}
+.sel-head{display:flex;align-items:center;justify-content:space-between;font-size:14px}
+.sel-info{font-size:11px;color:#a9ae97;margin-top:5px}
+#toast{position:absolute;top:38%;left:50%;transform:translateX(-50%);background:rgba(20,24,17,.95);
+  border:1px solid #59604a;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;
+  white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.6)}
+
+.card{width:min(360px,88vw);background:linear-gradient(180deg,rgba(48,54,41,.98),rgba(26,30,22,.98));
+  border:1px solid #59604a;border-radius:16px;padding:20px 16px;display:flex;flex-direction:column;gap:10px;
+  box-shadow:0 12px 40px rgba(0,0,0,.7);text-align:center}
+.card h2{margin:0 0 4px;font-size:21px}
+.card p{margin:0;font-size:14px;line-height:1.6;color:#c6c9b6}
+.stats{font-size:13px;color:#b7bca7;line-height:1.8;background:rgba(0,0,0,.25);border-radius:10px;padding:10px}
+.stats b{color:#e8e2d2}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <canvas id="fx"></canvas>
+
+  <!-- شاشة التحميل -->
+  <div id="screen-boot" class="screen center">
+    <div class="boot-mark"></div>
+    <div class="boot-txt">جارٍ التجهيز…</div>
+  </div>
+
+  <!-- خطأ رسم -->
+  <div id="screen-error" class="screen center hidden">
+    <div class="card">
+      <h2 id="errTitle">الرسم ثلاثي الأبعاد مش متاح</h2>
+      <p id="errBody">جهازك أو المتصفح مش بيدعم WebGL. جرّب تفتح اللعبة من كروم أو سفاري، أو شغّل الوضع البسيط.</p>
+      <button id="btnFallback" class="btn wide">تشغيل الوضع البسيط</button>
+    </div>
+  </div>
+
+  <!-- القائمة الرئيسية -->
+  <div id="screen-title" class="screen hidden">
+    <div class="title-wrap">
+      <div class="crest"></div>
+      <h1>صحراء الفولاذ</h1>
+      <div class="sub">قيادة ميدانية · معركة استراتيجية</div>
+    </div>
+    <div class="menu">
+      <button id="btnPlay" class="btn primary wide">ابدأ المعركة</button>
+      <div class="menu-row">
+        <button id="btnQuality" class="btn wide">جودة الرسم: منخفضة</button>
+        <button id="btnSound" class="btn wide">الصوت: مطفأ</button>
+      </div>
+    </div>
+    <div class="hint">اللعب أوفلاين بالكامل — من غير نت</div>
+  </div>
+
+  <!-- اختيار المرحلة -->
+  <div id="screen-stages" class="screen hidden">
+    <div class="stages-head">
+      <button id="btnBackTitle" class="icon-btn">→</button>
+      <h2>المراحل</h2>
+    </div>
+    <div id="stageList" class="stage-list"></div>
+  </div>
+
+  <!-- المعركة -->
+  <div id="hud" class="screen hidden">
+    <div id="topbar">
+      <div class="hud-top-row">
+        <button id="btnPause" class="icon-btn">❚❚</button>
+        <div id="stageLabel">الوادي المفتوح</div>
+        <div id="resWrap">
+          <div class="res"><span class="ico ico-steel"></span><b id="resSteel">0</b></div>
+          <div class="res"><span class="ico ico-men"></span><b id="resMen">0</b></div>
+        </div>
+      </div>
+      <div class="hud-bars">
+        <div class="hp-line">
+          <div class="hp-bar"><i id="hpP" class="hp-fill p"></i></div>
+          <span class="hp-name">قاعدتك</span>
+        </div>
+        <div class="hp-line">
+          <div class="hp-bar"><i id="hpE" class="hp-fill e"></i></div>
+          <span class="hp-name">قاعدة العدو</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="selPanel" class="hidden">
+      <div class="sel-head"><b id="selName">وحدة</b><button id="selClose" class="mini-btn">×</button></div>
+      <div class="hp-bar small"><i id="selHp" class="hp-fill p"></i></div>
+      <div id="selInfo" class="sel-info"></div>
+    </div>
+
+    <div id="bottombar">
+      <button class="unit-btn" data-unit="soldier">
+        <span class="u-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="6.4" r="2.6"/><path d="M12 9.6c-2.6 0-4.2 1.7-4.2 4.2v5.4h2.2v-3.6h4v3.6h2.2v-5.4c0-2.5-1.6-4.2-4.2-4.2z"/><path d="M17.6 6.2h4.2v1.5h-4.2z"/></svg></span>
+        <span class="u-name">جندي</span>
+        <span class="u-cost"><i class="c-steel"></i><em id="cSoldier">20</em><i class="c-men"></i><em id="mSoldier">10</em></span>
+      </button>
+      <button class="unit-btn" data-unit="tank">
+        <span class="u-ico"><svg viewBox="0 0 24 24"><rect x="3" y="12.4" width="18" height="5.2" rx="1.4"/><rect x="7" y="8.6" width="8" height="3.4" rx="1"/><rect x="14.6" y="9.4" width="6.4" height="1.5" rx=".7"/></svg></span>
+        <span class="u-name">مدرعة</span>
+        <span class="u-cost"><i class="c-steel"></i><em id="cTank">60</em><i class="c-men"></i><em id="mTank">25</em></span>
+      </button>
+      <button class="unit-btn" data-unit="arty">
+        <span class="u-ico"><svg viewBox="0 0 24 24"><rect x="3" y="13.4" width="11" height="4.4" rx="1.2"/><circle cx="6" cy="18.6" r="2.2"/><circle cx="12.4" cy="18.6" r="2.2"/><path d="M11.6 12.6l7.4-6.2 1.6 1.9-7.2 6z"/></svg></span>
+        <span class="u-name">مدفعية</span>
+        <span class="u-cost"><i class="c-steel"></i><em id="cArty">90</em><i class="c-men"></i><em id="mArty">30</em></span>
+      </button>
+      <button id="btnStance" class="unit-btn stance">
+        <span class="u-ico"><svg viewBox="0 0 24 24"><path d="M12 2.6l8 3.2v6.1c0 4.6-3.2 8.1-8 9.5-4.8-1.4-8-4.9-8-9.5V5.8z"/></svg></span>
+        <span class="u-name" id="stanceLabel">هجوم</span>
+        <span class="u-cost"><em class="stance-sub" id="stanceSub">الوحدات تتقدّم</em></span>
+      </button>
+    </div>
+
+    <div id="toast" class="hidden"></div>
+  </div>
+
+  <!-- إيقاف مؤقت -->
+  <div id="screen-pause" class="screen center hidden">
+    <div class="card">
+      <h2>إيقاف مؤقت</h2>
+      <button id="btnResume" class="btn primary wide">استئناف</button>
+      <button id="btnQuality2" class="btn wide">جودة الرسم: منخفضة</button>
+      <button id="btnSound2" class="btn wide">الصوت: مطفأ</button>
+      <button id="btnRestart" class="btn wide">إعادة المرحلة</button>
+      <button id="btnQuit" class="btn wide danger">الخروج للقائمة</button>
+    </div>
+  </div>
+
+  <!-- النتيجة -->
+  <div id="screen-result" class="screen center hidden">
+    <div class="card">
+      <div id="resCrest" class="crest small"></div>
+      <h2 id="resTitle">النصر لك</h2>
+      <p id="resBody"></p>
+      <div id="resStats" class="stats"></div>
+      <button id="btnNext" class="btn primary wide hidden">المرحلة التالية</button>
+      <button id="btnRetry" class="btn wide">إعادة المرحلة</button>
+      <button id="btnToMenu" class="btn wide">القائمة</button>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+/* صحراء الفولاذ — لعبة حرب استراتيجية ثلاثية الأبعاد خفيفة (WebGL1) */
+(function () {
+const $ = function (id) { return document.getElementById(id); };
+const PI = Math.PI;
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function rnd(a, b) { return a + Math.random() * (b - a); }
+
+/* ---------------- mat4 (column-major) ---------------- */
+function m4() { return new Float32Array(16); }
+function mPersp(o, fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+  o[0] = f / aspect; o[1] = 0; o[2] = 0; o[3] = 0;
+  o[4] = 0; o[5] = f; o[6] = 0; o[7] = 0;
+  o[8] = 0; o[9] = 0; o[10] = (far + near) * nf; o[11] = -1;
+  o[12] = 0; o[13] = 0; o[14] = 2 * far * near * nf; o[15] = 0;
+  return o;
+}
+function mLookAt(o, ex, ey, ez, cx, cy, cz) {
+  let zx = ex - cx, zy = ey - cy, zz = ez - cz;
+  let l = Math.hypot(zx, zy, zz) || 1; zx /= l; zy /= l; zz /= l;
+  let xx = 1 * zz - 0 * zy, xy = 0 * zx - 0 * zz, xz = 0 * zy - 1 * zx;
+  l = Math.hypot(xx, xy, xz) || 1; xx /= l; xy /= l; xz /= l;
+  const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+  o[0] = xx; o[1] = yx; o[2] = zx; o[3] = 0;
+  o[4] = xy; o[5] = yy; o[6] = zy; o[7] = 0;
+  o[8] = xz; o[9] = yz; o[10] = zz; o[11] = 0;
+  o[12] = -(xx * ex + xy * ey + xz * ez);
+  o[13] = -(yx * ex + yy * ey + yz * ez);
+  o[14] = -(zx * ex + zy * ey + zz * ez);
+  o[15] = 1;
+  return o;
+}
+function mMul(o, a, b) {
+  for (let c = 0; c < 4; c++) {
+    const b0 = b[c * 4], b1 = b[c * 4 + 1], b2 = b[c * 4 + 2], b3 = b[c * 4 + 3];
+    o[c * 4] = a[0] * b0 + a[4] * b1 + a[8] * b2 + a[12] * b3;
+    o[c * 4 + 1] = a[1] * b0 + a[5] * b1 + a[9] * b2 + a[13] * b3;
+    o[c * 4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+    o[c * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
+  }
+  return o;
+}
+function mTRS(o, x, y, z, ry, s) {
+  const c = Math.cos(ry) * s, sn = Math.sin(ry) * s;
+  o[0] = c; o[1] = 0; o[2] = -sn; o[3] = 0;
+  o[4] = 0; o[5] = s; o[6] = 0; o[7] = 0;
+  o[8] = sn; o[9] = 0; o[10] = c; o[11] = 0;
+  o[12] = x; o[13] = y; o[14] = z; o[15] = 1;
+  return o;
+}
+function projPoint(vp, x, y, z, out) {
+  const w = vp[3] * x + vp[7] * y + vp[11] * z + vp[15];
+  out[0] = (vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w;
+  out[1] = (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w;
+  out[2] = w;
+  return out;
+}
+
+/* ---------------- geometry builder ---------------- */
+function Builder() { this.v = []; }
+Builder.prototype.push = function (x, y, z, nx, ny, nz, c, a) {
+  this.v.push(x, y, z, nx, ny, nz, c[0], c[1], c[2], a === undefined ? 1 : a);
+};
+Builder.prototype.tri = function (a, b, c, col, alpha, out) {
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+  const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+  let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+  if (out && (nx * out[0] + ny * out[1] + nz * out[2]) < 0) { const t = b; b = c; c = t; nx = -nx; ny = -ny; nz = -nz; }
+  const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+  this.push(a[0], a[1], a[2], nx, ny, nz, col, alpha);
+  this.push(b[0], b[1], b[2], nx, ny, nz, col, alpha);
+  this.push(c[0], c[1], c[2], nx, ny, nz, col, alpha);
+};
+Builder.prototype.quad = function (a, b, c, d, col, alpha, out) {
+  this.tri(a, b, c, col, alpha, out); this.tri(a, c, d, col, alpha, out);
+};
+Builder.prototype.box = function (cx, cy, cz, w, h, d, col, alpha) {
+  const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2, z0 = cz - d / 2, z1 = cz + d / 2;
+  this.quad([x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0], col, alpha, [1, 0, 0]);
+  this.quad([x0, y0, z1], [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], col, alpha, [-1, 0, 0]);
+  this.quad([x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], col, alpha, [0, 1, 0]);
+  this.quad([x0, y0, z1], [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], col, alpha, [0, -1, 0]);
+  this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], col, alpha, [0, 0, 1]);
+  this.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], col, alpha, [0, 0, -1]);
+};
+function rot3(x, y, z, rx, rz) {
+  const cy = Math.cos(rx), sy = Math.sin(rx);
+  const y1 = y * cy - z * sy, z1 = y * sy + z * cy;
+  const cz = Math.cos(rz), sz = Math.sin(rz);
+  return [x * cz - y1 * sz, x * sz + y1 * cz, z1];
+}
+Builder.prototype.cyl = function (cx, cy, cz, r0, r1, h, segs, col, rx, rz) {
+  rx = rx || 0; rz = rz || 0;
+  const bot = [], top = [];
+  for (let i = 0; i < segs; i++) {
+    const a = i / segs * PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+    let p = rot3(ca * r0, -h / 2, sa * r0, rx, rz); bot.push([p[0] + cx, p[1] + cy, p[2] + cz]);
+    p = rot3(ca * r1, h / 2, sa * r1, rx, rz); top.push([p[0] + cx, p[1] + cy, p[2] + cz]);
+  }
+  for (let i = 0; i < segs; i++) {
+    const j = (i + 1) % segs;
+    const am = (i + 0.5) / segs * PI * 2;
+    const outv = rot3(Math.cos(am), 0, Math.sin(am), rx, rz);
+    this.quad(bot[i], bot[j], top[j], top[i], col, 1, outv);
+    const ct = rot3(0, h / 2, 0, rx, rz), cb = rot3(0, -h / 2, 0, rx, rz);
+    if (r1 > 0.001) this.tri(top[i], top[j], [cx + ct[0], cy + ct[1], cz + ct[2]], col, 1, rot3(0, 1, 0, rx, rz));
+    if (r0 > 0.001) this.tri(bot[j], bot[i], [cx + cb[0], cy + cb[1], cz + cb[2]], col, 1, rot3(0, -1, 0, rx, rz));
+  }
+};
+Builder.prototype.disc = function (cx, cy, cz, r, segs, col, alpha) {
+  for (let i = 0; i < segs; i++) {
+    const a0 = i / segs * PI * 2, a1 = (i + 1) / segs * PI * 2;
+    this.tri([cx, cy, cz], [cx + Math.cos(a0) * r, cy, cz + Math.sin(a0) * r], [cx + Math.cos(a1) * r, cy, cz + Math.sin(a1) * r], col, alpha, [0, 1, 0]);
+  }
+};
+Builder.prototype.mesh = function () { return new Float32Array(this.v); };
+
+/* ---------------- palette ---------------- */
+const C = {
+  sand: [0.72, 0.65, 0.48], sandDark: [0.55, 0.49, 0.35], sandLight: [0.80, 0.73, 0.55],
+  olive: [0.30, 0.33, 0.24], oliveDark: [0.21, 0.24, 0.17], steel: [0.42, 0.45, 0.48],
+  steelDark: [0.26, 0.29, 0.32], rust: [0.45, 0.19, 0.15], black: [0.10, 0.11, 0.10],
+  tan: [0.66, 0.56, 0.42], ground: [0.60, 0.53, 0.38], road: [0.48, 0.42, 0.31],
+  pBody: [0.42, 0.47, 0.30], pAcc: [0.28, 0.33, 0.22],
+  eBody: [0.38, 0.39, 0.42], eAcc: [0.50, 0.22, 0.18],
+  shadow: [0.05, 0.05, 0.04]
+};
+
+/* ---------------- unit models (all face -Z) ---------------- */
+function buildSoldier(primary, accent) {
+  const b = new Builder();
+  b.box(0, 0.42, 0, 0.44, 0.84, 0.34, accent);
+  b.box(0, 1.12, 0, 0.54, 0.62, 0.40, primary);
+  b.box(0, 1.52, 0, 0.28, 0.28, 0.28, C.tan);
+  b.box(0, 1.70, 0, 0.36, 0.14, 0.38, accent);
+  b.box(0.28, 1.14, -0.24, 0.09, 0.09, 0.92, C.black);
+  b.box(0, 1.26, 0.24, 0.34, 0.34, 0.18, accent);
+  return b.mesh();
+}
+function buildTank(primary, accent) {
+  const b = new Builder();
+  b.box(0.80, 0.34, 0, 0.34, 0.62, 2.40, C.black);
+  b.box(-0.80, 0.34, 0, 0.34, 0.62, 2.40, C.black);
+  b.box(0, 0.42, 0, 1.30, 0.52, 2.30, C.steelDark);
+  b.box(0, 0.92, 0.10, 1.44, 0.46, 1.90, primary);
+  b.box(0, 1.28, 0.25, 0.96, 0.42, 1.00, accent);
+  b.cyl(0, 1.30, -1.15, 0.09, 0.09, 1.50, 6, C.steelDark, PI / 2, 0);
+  b.box(0, 1.52, 0.42, 0.30, 0.20, 0.24, C.black);
+  return b.mesh();
+}
+function buildArty(primary, accent) {
+  const b = new Builder();
+  b.box(0, 0.52, 0.10, 1.10, 0.44, 1.70, primary);
+  for (const wz of [-0.55, 0.55]) {
+    b.cyl(0.58, 0.36, wz, 0.34, 0.34, 0.20, 8, C.black, 0, PI / 2);
+    b.cyl(-0.58, 0.36, wz, 0.34, 0.34, 0.20, 8, C.black, 0, PI / 2);
+  }
+  b.box(0, 0.96, -0.10, 0.90, 0.52, 0.12, accent);
+  b.cyl(0, 1.10, -0.85, 0.09, 0.12, 1.90, 6, C.steelDark, PI / 2.9, 0);
+  return b.mesh();
+}
+function addBase(b, z, front, primary, accent) {
+  const wallH = 3.0;
+  b.box(0, wallH / 2, z - front * 6.5, 15, wallH, 1.3, primary);
+  b.box(7.0, wallH / 2, z - front * 1.5, 1.3, wallH, 9, primary);
+  b.box(-7.0, wallH / 2, z - front * 1.5, 1.3, wallH, 9, primary);
+  for (const sx of [-7, 7]) {
+    b.box(sx, wallH + 1.3, z - front * 5.5, 2.6, 2.6, 2.6, accent);
+    b.cyl(sx, wallH + 3.3, z - front * 5.5, 1.6, 0.15, 1.4, 4, accent, 0, PI / 4);
+  }
+  b.box(2.6, 1.9, z + front * 4.2, 1.2, 3.8, 1.1, accent);
+  b.box(-2.6, 1.9, z + front * 4.2, 1.2, 3.8, 1.1, accent);
+  b.box(0, 4.05, z + front * 4.2, 6.6, 0.7, 1.2, accent);
+  b.box(0, 2.2, z - front * 2.0, 5.0, 4.4, 4.0, primary);
+  b.cyl(3.2, 5.6, z - front * 2.0, 0.09, 0.09, 6.0, 5, C.steelDark);
+  b.box(4.4, 7.9, z - front * 2.0, 2.2, 1.2, 0.12, accent);
+  for (let i = -2; i <= 2; i++) b.box(i * 1.6, 0.35, z + front * 7.6, 1.4, 0.7, 0.9, C.sandDark);
+}
+function buildWorld() {
+  const b = new Builder();
+  /* الأرض */
+  b.quad([-90, 0, -80], [-90, 0, 70], [90, 0, 70], [90, 0, -80], C.ground, 1, [0, 1, 0]);
+  /* رقع رمادية */
+  const patches = [[-18, -6, 10, 8], [16, 4, 12, 7], [-14, -30, 9, 9], [20, -34, 8, 10], [4, 20, 9, 6]];
+  for (const p of patches) b.quad([p[0], 0.01, p[1]], [p[0], 0.01, p[1] + p[3]], [p[0] + p[2], 0.01, p[1] + p[3]], [p[0] + p[2], 0.01, p[1]], C.sandDark, 1, [0, 1, 0]);
+  /* الطريق الترابي بين القاعدتين */
+  b.quad([-5.2, 0.02, -24], [-5.2, 0.02, 12], [5.2, 0.02, 12], [5.2, 0.02, -24], C.road, 1, [0, 1, 0]);
+  /* حواجز رملية على جانبي الطريق */
+  for (let z = -22; z <= 10; z += 4.5) {
+    for (const sx of [-6.6, 6.6]) b.box(sx + (Math.random() - 0.5) * 0.6, 0.28, z, 2.2, 0.55, 1.1, C.sandDark);
+  }
+  /* صخور */
+  const rocks = [[-12, 8], [-20, -18], [13, -14], [22, 10], [-25, -2], [11, 18], [-9, -34], [18, -26], [-16, 24], [26, -8], [-28, -32], [8, 26]];
+  for (const r of rocks) {
+    const s = 0.9 + Math.random() * 1.6;
+    b.cyl(r[0], s * 0.55, r[1], s, s * 0.55, s * 1.1, 5, C.sandDark, 0, Math.random() * 3);
+    b.cyl(r[0] + s * 0.9, s * 0.35, r[1] + s * 0.4, s * 0.6, s * 0.35, s * 0.7, 5, C.sandDark, 0, Math.random() * 3);
+  }
+  /* القاعدتان */
+  addBase(b, 18, -1, C.sand, C.oliveDark);
+  addBase(b, -30, 1, C.steelDark, C.eAcc);
+  return b.mesh();
+}
+function buildShadow() {
+  const b = new Builder();
+  b.disc(0, 0.03, 0, 1.0, 10, C.shadow, 0.34);
+  return b.mesh();
+}
+
+/* ---------------- WebGL renderer ---------------- */
+const VS_SRC = [
+  'attribute vec3 aPos;', 'attribute vec3 aNrm;', 'attribute vec4 aCol;',
+  'uniform mat4 uVP;', 'uniform mat4 uM;', 'uniform vec3 uLight;', 'uniform float uAlpha;',
+  'varying vec4 vCol;', 'varying float vFog;',
+  'void main(){',
+  '  vec4 wp = uM * vec4(aPos,1.0);',
+  '  vec3 n = normalize((uM * vec4(aNrm,0.0)).xyz);',
+  '  float d = max(dot(n, uLight), 0.0);',
+  '  vCol = vec4(aCol.rgb * (0.44 + 0.80*d), aCol.a * uAlpha);',
+  '  vec4 cp = uVP * wp;',
+  '  gl_Position = cp;',
+  '  float z = clamp(cp.z/cp.w*0.5+0.5, 0.0, 1.0);',
+  '  vFog = z*z;',
+  '}'].join('\n');
+const FS_SRC = [
+  'precision mediump float;',
+  'varying vec4 vCol;', 'varying float vFog;', 'uniform vec3 uFogCol;',
+  'void main(){',
+  '  vec3 c = mix(vCol.rgb, uFogCol, vFog*0.55);',
+  '  gl_FragColor = vec4(c, vCol.a);',
+  '}'].join('\n');
+
+const R = {
+  ok: false, gl: null, cv: null, prog: null, bufs: {}, counts: {}, scale: 0.7,
+  loc: {}, w: 0, h: 0, lost: false,
+  init: function (cv) {
+    this.cv = cv;
+    let gl = null;
+    try {
+      gl = cv.getContext('webgl', { antialias: false, alpha: false, depth: true, stencil: false, preserveDrawingBuffer: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false });
+      if (!gl) gl = cv.getContext('experimental-webgl', { antialias: false, alpha: false, depth: true });
+    } catch (e) { gl = null; }
+    if (!gl) return false;
+    this.gl = gl;
+    const vs = this.shader(gl.VERTEX_SHADER, VS_SRC), fs = this.shader(gl.FRAGMENT_SHADER, FS_SRC);
+    if (!vs || !fs) return false;
+    const p = gl.createProgram();
+    gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return false;
+    this.prog = p; gl.useProgram(p);
+    this.loc.aPos = gl.getAttribLocation(p, 'aPos');
+    this.loc.aNrm = gl.getAttribLocation(p, 'aNrm');
+    this.loc.aCol = gl.getAttribLocation(p, 'aCol');
+    this.loc.uVP = gl.getUniformLocation(p, 'uVP');
+    this.loc.uM = gl.getUniformLocation(p, 'uM');
+    this.loc.uLight = gl.getUniformLocation(p, 'uLight');
+    this.loc.uAlpha = gl.getUniformLocation(p, 'uAlpha');
+    this.loc.uFogCol = gl.getUniformLocation(p, 'uFogCol');
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.clearColor(0.40, 0.375, 0.30, 1);
+    gl.uniform3f(this.loc.uLight, 0.46, 0.80, 0.38);
+    gl.uniform3f(this.loc.uFogCol, 0.55, 0.51, 0.41);
+    this.meshes = {
+      world: this.upload(buildWorld()),
+      soldierP: this.upload(buildSoldier(C.pBody, C.pAcc)),
+      soldierE: this.upload(buildSoldier(C.eBody, C.eAcc)),
+      tankP: this.upload(buildTank(C.pBody, C.pAcc)),
+      tankE: this.upload(buildTank(C.eBody, C.eAcc)),
+      artyP: this.upload(buildArty(C.pBody, C.pAcc)),
+      artyE: this.upload(buildArty(C.eBody, C.eAcc)),
+      shadow: this.upload(buildShadow())
+    };
+    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); R.lost = true; onRenderLost(); }, false);
+    this.ok = true;
+    return true;
+  },
+  shader: function (type, src) {
+    const gl = this.gl, s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(s)); return null; }
+    return s;
+  },
+  upload: function (arr) {
+    const gl = this.gl, buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
+    return { buf: buf, count: arr.length / 10 };
+  },
+  resize: function (cssW, cssH) {
+    this.w = cssW; this.h = cssH;
+    const s = this.scale;
+    const bw = Math.max(160, Math.round(cssW * s)), bh = Math.max(160, Math.round(cssH * s));
+    if (this.cv.width !== bw || this.cv.height !== bh) {
+      this.cv.width = bw; this.cv.height = bh;
+      this.cv.style.width = cssW + 'px'; this.cv.style.height = cssH + 'px';
+    }
+    this.gl.viewport(0, 0, bw, bh);
+  },
+  begin: function () {
+    const gl = this.gl;
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(this.prog);
+    gl.enableVertexAttribArray(this.loc.aPos);
+    gl.enableVertexAttribArray(this.loc.aNrm);
+    gl.enableVertexAttribArray(this.loc.aCol);
+  },
+  bindMesh: function (m) {
+    const gl = this.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, m.buf);
+    gl.vertexAttribPointer(this.loc.aPos, 3, gl.FLOAT, false, 40, 0);
+    gl.vertexAttribPointer(this.loc.aNrm, 3, gl.FLOAT, false, 40, 12);
+    gl.vertexAttribPointer(this.loc.aCol, 4, gl.FLOAT, false, 40, 24);
+  },
+  draw: function (m, model, alpha) {
+    const gl = this.gl;
+    gl.uniformMatrix4fv(this.loc.uM, false, model);
+    gl.uniform1f(this.loc.uAlpha, alpha === undefined ? 1 : alpha);
+    this.bindMesh(m);
+    gl.drawArrays(gl.TRIANGLES, 0, m.count);
+  },
+  setVP: function (vp) { this.gl.uniformMatrix4fv(this.loc.uVP, false, vp); }
+};
+
+/* ---------------- camera ---------------- */
+const CAM = { vp: m4(), view: m4(), proj: m4(), eye: [0, 24, 40], tgt: [0, 1, -6] };
+function updateCamera(mode, t, aspect) {
+  const fovy = mode === 'menu' ? 46 * PI / 180 : 48 * PI / 180;
+  mPersp(CAM.proj, fovy, aspect, 1.0, 190);
+  if (mode === 'menu') {
+    const a = t * 0.16;
+    CAM.eye = [Math.sin(a) * 40, 21, 16 - Math.cos(a) * 40];
+    CAM.tgt = [0, 4.5, 15];
+  } else {
+    CAM.eye = [12.5, 23.5, 35.5];
+    CAM.tgt = [0, 0.5, -6];
+  }
+  mLookAt(CAM.view, CAM.eye[0], CAM.eye[1], CAM.eye[2], CAM.tgt[0], CAM.tgt[1], CAM.tgt[2]);
+  mMul(CAM.vp, CAM.proj, CAM.view);
+}
+
+/* ---------------- 2D overlay (HUD عائم، صحة، انفجارات) ---------------- */
+const FX = {
+  cv: null, ctx: null, w: 0, h: 0,
+  init: function (cv) { this.cv = cv; this.ctx = cv.getContext('2d'); },
+  resize: function (w, h) {
+    this.w = w; this.h = h;
+    if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; }
+    this.cv.style.width = w + 'px'; this.cv.style.height = h + 'px';
+  },
+  clear: function () { this.ctx.clearRect(0, 0, this.w, this.h); },
+  toScreen: function (x, y, z) {
+    const o = [0, 0, 0];
+    projPoint(CAM.vp, x, y, z, o);
+    return [(o[0] * 0.5 + 0.5) * this.w, (1 - (o[1] * 0.5 + 0.5)) * this.h, o[2]];
+  }
+};
+
+/* ---------------- بيانات اللعبة ---------------- */
+const UNIT = {
+  soldier: { key: 'soldier', name: 'جندي', hp: 78, dmg: 8, range: 5.2, rate: 0.8, speed: 3.4, cost: { s: 20, m: 6 }, splash: 0, scale: 1.35, size: 0.75 },
+  tank: { key: 'tank', name: 'مدرعة', hp: 230, dmg: 26, range: 7.0, rate: 1.6, speed: 2.4, cost: { s: 60, m: 16 }, splash: 1.8, scale: 1.25, size: 1.15 },
+  arty: { key: 'arty', name: 'مدفعية', hp: 95, dmg: 42, range: 18.0, minRange: 6.5, rate: 3.0, speed: 1.6, cost: { s: 90, m: 20 }, splash: 3.6, scale: 1.25, size: 1.1 }
+};
+const BASE_P_Z = 13.8, BASE_E_Z = -25.8, SPAWN_P_Z = 11.0, SPAWN_E_Z = -23.0;
+const STAGES = [
+  {
+    name: 'الوادي المفتوح', desc: 'بوابة العدو محمية ببرج واحد. ابدأ بجنود، وبعدها مدرعات.',
+    baseHP: 380, mult: 0.85, waveInt: 16, firstWave: 12, maxEnemy: 8,
+    comp: function (i) { return (i % 3 === 2) ? ['soldier', 'soldier', 'soldier'] : ['soldier', 'soldier']; },
+    income: { s: 6.2, m: 3.8 }, start: { s: 55, m: 25 }, turret: true, turretDmg: 20, turretRate: 1.6
+  },
+  {
+    name: 'الممر الصخري', desc: 'مدرعات في الموجات وبرج أقوى. المدفعية بتوصل من بعيد.',
+    baseHP: 520, mult: 1.0, waveInt: 15, firstWave: 11, maxEnemy: 11,
+    comp: function (i) { return (i % 4 === 3) ? ['soldier', 'tank', 'arty'] : ['soldier', 'tank']; },
+    income: { s: 6.6, m: 4.1 }, start: { s: 60, m: 28 }, turret: true, turretDmg: 24, turretRate: 1.6
+  },
+  {
+    name: 'قلعة العدو', desc: 'تحصين ثقيل وبرج ثقيل. هتحتاج تشكيل كامل ووضع دفاع.',
+    baseHP: 660, mult: 1.15, waveInt: 13, firstWave: 10, maxEnemy: 13,
+    comp: function (i) { return (i % 3 === 2) ? ['tank', 'soldier', 'arty'] : ['soldier', 'tank']; },
+    income: { s: 7.0, m: 4.4 }, start: { s: 65, m: 30 }, turret: true, turretDmg: 28, turretRate: 1.6
+  }
+];
+
+let hudT = 0;
+const G = {
+  screen: 'boot', mode: '3d', stageIdx: 0, paused: false, over: false, time: 0,
+  res: { s: 0, m: 0 }, units: [], projs: [], fx: [], nextId: 1,
+  baseP: { hp: 200, max: 200 }, baseE: { hp: 100, max: 100 },
+  stance: 'attack', sel: null, waveT: 0, waveIdx: 0, turretCd: 0,
+  stats: { kills: 0, lost: 0, built: 0 }, unlocked: 1, sound: false,
+  quality: 'low', camT: 0, elapsed: 0
+};
+
+/* ---------------- صوت ---------------- */
+const SFX = {
+  ctx: null,
+  ready: function () {
+    if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { this.ctx = null; } }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    return this.ctx;
+  },
+  noise: function (dur, freq, vol, type) {
+    if (!G.sound) return;
+    const ctx = this.ready(); if (!ctx) return;
+    const n = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const flt = ctx.createBiquadFilter(); flt.type = type || 'lowpass'; flt.frequency.value = freq;
+    const g = ctx.createGain(); g.gain.value = vol;
+    src.connect(flt); flt.connect(g); g.connect(ctx.destination); src.start();
+  },
+  shot: function () { this.noise(0.09, 1400, 0.10); },
+  boom: function () { this.noise(0.42, 420, 0.22); },
+  build: function () { if (!G.sound) return; const ctx = this.ready(); if (!ctx) return; const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = 320; g.gain.value = 0.06; o.connect(g); g.connect(ctx.destination); o.start(); o.frequency.linearRampToValueAtTime(520, ctx.currentTime + 0.12); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16); o.stop(ctx.currentTime + 0.18); }
+};
+
+/* ---------------- منطق المعركة ---------------- */
+function resetStage(i) {
+  const st = STAGES[i];
+  G.stageIdx = i; G.over = false; G.paused = false; G.time = 0; G.elapsed = 0;
+  G.res = { s: st.start.s, m: st.start.m };
+  G.units = []; G.projs = []; G.fx = []; G.sel = null; G.stance = 'attack';
+  G.baseP = { hp: 200, max: 200 }; G.baseE = { hp: st.baseHP, max: st.baseHP };
+  G.waveT = st.firstWave; G.waveIdx = 0; G.turretCd = 0;
+  G.stats = { kills: 0, lost: 0, built: 0 };
+  updateStanceBtn(); updateHud();
+}
+function makeUnit(side, type) {
+  const d = UNIT[type], st = STAGES[G.stageIdx];
+  const hpMul = side === 'e' ? st.mult : 1, dmgMul = side === 'e' ? st.mult : 1;
+  const lane = side === 'p' ? [-3.2, 3.2] : [-3.2, 3.2];
+  return {
+    id: G.nextId++, side: side, type: type,
+    x: rnd(lane[0], lane[1]), z: (side === 'p' ? SPAWN_P_Z + rnd(0, 1.6) : SPAWN_E_Z - rnd(0, 1.6)),
+    hp: d.hp * hpMul, maxHp: d.hp * hpMul, dmg: d.dmg * dmgMul, cd: rnd(0, 0.4),
+    ry: side === 'p' ? 0 : PI, hitT: 0, walk: rnd(0, 6)
+  };
+}
+function spawnUnit(side, type) {
+  const cap = side === 'p' ? 14 : STAGES[G.stageIdx].maxEnemy;
+  let n = 0; for (const u of G.units) if (u.side === side) n++;
+  if (n >= cap) return false;
+  G.units.push(makeUnit(side, type));
+  return true;
+}
+function addFx(kind, x, z, r, life) {
+  if (G.fx.length > 60) G.fx.shift();
+  G.fx.push({ kind: kind, x: x, z: z, r: r || 1, t: 0, life: life || 0.6 });
+}
+function damageUnit(u, dmg, fromX, fromZ) {
+  if (u.hp <= 0) return;
+  u.hp -= dmg; u.hitT = 0.12;
+  if (u.hp <= 0) {
+    addFx('boom', u.x, u.z, u.type === 'soldier' ? 1.1 : 1.9, 0.55);
+    if (G.sel === u) { G.sel = null; showSel(null); }
+    if (u.side === 'e') G.stats.kills++; else G.stats.lost++;
+    SFX.boom();
+  }
+}
+function splashDamage(x, z, r, dmg, side) {
+  for (const u of G.units) {
+    if (u.hp <= 0 || u.side === side) continue;
+    const d = Math.hypot(u.x - x, u.z - z);
+    if (d <= r) damageUnit(u, dmg * (1 - 0.45 * (d / r)));
+  }
+}
+function fireAt(u, tgt) {
+  const d = UNIT[u.type];
+  u.cd = d.rate;
+  u.hitT = 0.09;
+  const tz = tgt.isBase ? (u.side === 'p' ? BASE_E_Z : BASE_P_Z) : tgt.z;
+  const tx = tgt.isBase ? 0 : tgt.x;
+  if (u.type === 'arty') {
+    G.projs.push({ x0: u.x, z0: u.z, x1: tx, z1: tz, t: 0, dur: 0.75, dmg: u.dmg, splash: d.splash, side: u.side });
+    SFX.boom();
+  } else if (u.type === 'tank') {
+    G.projs.push({ x0: u.x, z0: u.z, x1: tx, z1: tz, t: 0, dur: 0.22, dmg: u.dmg, splash: d.splash, side: u.side });
+    SFX.shot();
+  } else {
+    addTracer(u.x, u.z, tx, tz);
+    SFX.shot();
+    if (tgt.isBase) damageBase(u.side === 'p' ? 'e' : 'p', u.dmg);
+    else damageUnit(tgt, u.dmg);
+  }
+}
+function damageBase(side, dmg) {
+  const b = side === 'p' ? G.baseP : G.baseE;
+  b.hp = Math.max(0, b.hp - dmg);
+  updateHud();
+  if (b.hp <= 0 && !G.over) endStage(side === 'e');
+}
+function findTarget(u) {
+  const d = UNIT[u.type];
+  let best = null, bd = 1e9;
+  for (const o of G.units) {
+    if (o.side === u.side || o.hp <= 0) continue;
+    const dd = Math.hypot(o.x - u.x, o.z - u.z);
+    if (dd < bd) { bd = dd; best = o; }
+  }
+  const minR = d.minRange || 0;
+  if (best && bd <= d.range && bd >= minR) return best;
+  const gate = u.side === 'p' ? BASE_E_Z : BASE_P_Z;
+  const distGate = Math.abs(u.z - gate);
+  if (distGate <= d.range && distGate >= minR) return { isBase: true, x: 0, z: gate };
+  return null;
+}
+function updateSim(dt) {
+  const st = STAGES[G.stageIdx];
+  G.time += dt; G.elapsed += dt;
+  /* موارد */
+  G.res.s = Math.min(300, G.res.s + st.income.s * dt);
+  G.res.m = Math.min(160, G.res.m + st.income.m * dt);
+  /* موجات العدو */
+  G.waveT -= dt;
+  if (G.waveT <= 0) {
+    const comp = st.comp(G.waveIdx);
+    for (const t of comp) spawnUnit('e', t);
+    G.waveIdx++; G.waveT = st.waveInt;
+  }
+  /* برج العدو */
+  if (st.turret) {
+    G.turretCd -= dt;
+    if (G.turretCd <= 0) {
+      let best = null, bd = 1e9;
+      for (const u of G.units) {
+        if (u.side !== 'p' || u.hp <= 0) continue;
+        const dd = Math.hypot(u.x - 0, u.z - BASE_E_Z);
+        if (dd < bd) { bd = dd; best = u; }
+      }
+      if (best && bd < 17) {
+        G.turretCd = (st.turretRate || 2.6);
+        G.projs.push({ x0: 0, z0: BASE_E_Z - 1, x1: best.x, z1: best.z, t: 0, dur: 0.5, dmg: (st.turretDmg || 20), splash: 2.2, side: 'e' });
+        SFX.shot();
+      } else G.turretCd = 0.5;
+    }
+  }
+  /* وحدات */
+  for (const u of G.units) {
+    if (u.hp <= 0) continue;
+    if (u.hitT > 0) u.hitT -= dt;
+    if (u.cd > 0) u.cd -= dt;
+    const d = UNIT[u.type];
+    const tgt = findTarget(u);
+    if (tgt) {
+      if (u.cd <= 0) fireAt(u, tgt);
+      continue;
+    }
+    const dir = u.side === 'p' ? -1 : 1;
+    if (u.side === 'p' && G.stance === 'hold') continue;
+    u.z += dir * d.speed * dt;
+    u.walk += dt * (d.speed * 2.2);
+    /* تنافر بسيط */
+    for (const o of G.units) {
+      if (o === u || o.side !== u.side || o.hp <= 0) continue;
+      const dx = u.x - o.x, dz = u.z - o.z;
+      if (Math.abs(dz) < 1.3 && Math.abs(dx) < 1.3) {
+        u.x += (dx >= 0 ? 1 : -1) * dt * 1.6;
+      }
+    }
+    u.x = clamp(u.x, -5.2, 5.2);
+  }
+  /* مقذوفات */
+  for (const p of G.projs) {
+    p.t += dt;
+    if (p.t >= p.dur) {
+      p.done = true;
+      if (p.splash > 0) { splashDamage(p.x1, p.z1, p.splash, p.dmg, p.side); addFx('boom', p.x1, p.z1, p.splash * 0.8, 0.5); }
+      else {
+        const gate = p.side === 'p' ? BASE_E_Z : BASE_P_Z;
+        if (Math.abs(p.z1 - gate) < 2.5) damageBase(p.side === 'p' ? 'e' : 'p', p.dmg);
+      }
+    }
+  }
+  if (G.projs.length) G.projs = G.projs.filter(function (p) { return !p.done; });
+  /* تأثيرات */
+  for (const f of G.fx) f.t += dt;
+  if (G.fx.length) G.fx = G.fx.filter(function (f) { return f.t < f.life; });
+  /* إزالة الموتى */
+  if (G.units.length) G.units = G.units.filter(function (u) { return u.hp > 0; });
+  if (G.sel && G.sel.hp <= 0) { G.sel = null; showSel(null); }
+  hudT += dt;
+  if (hudT > 0.12) { hudT = 0; updateHud(); if (G.sel) showSel(G.sel); }
+}
+
+/* ---------------- رسم المشهد ---------------- */
+const IDENT = m4(); (function () { IDENT[0] = IDENT[5] = IDENT[10] = IDENT[15] = 1; })();
+const MT = m4(), MP = m4();
+function addTracer(x0, z0, x1, z1) {
+  if (G.fx.length > 60) G.fx.shift();
+  G.fx.push({ kind: 'tracer', x: x0, z: z0, x2: x1, z2: z1, t: 0, life: 0.13, r: 0 });
+}
+function meshFor(u) {
+  const k = u.type === 'soldier' ? 'soldier' : (u.type === 'tank' ? 'tank' : 'arty');
+  return R.meshes[k + (u.side === 'p' ? 'P' : 'E')];
+}
+function drawScene() {
+  const aspect = Math.max(0.35, FX.w / Math.max(1, FX.h));
+  const menu = (G.screen === 'title' || G.screen === 'stages' || G.screen === 'result');
+  updateCamera(menu ? 'menu' : 'battle', G.camT, aspect);
+  if (G.mode === '3d' && R.ok) {
+    R.begin(); R.setVP(CAM.vp);
+    R.draw(R.meshes.world, IDENT);
+    for (let i = 0; i < G.units.length; i++) {
+      const u = G.units[i];
+      mTRS(MT, u.x, 0, u.z, 0, UNIT[u.type].size * 1.25);
+      R.draw(R.meshes.shadow, MT);
+    }
+    const sorted = G.units.slice().sort(function (a, b) { return a.z - b.z; });
+    for (let i = 0; i < sorted.length; i++) {
+      const u = sorted[i];
+      const bob = (u.type === 'soldier') ? Math.sin(u.walk) * 0.045 : 0;
+      mTRS(MT, u.x, bob, u.z, u.ry, UNIT[u.type].scale);
+      R.draw(meshFor(u), MT, 1);
+    }
+  } else {
+    draw2D();
+  }
+}
+
+/* ---------------- طبقة الرسم العلوية ---------------- */
+function drawOverlay() {
+  const ctx = FX.ctx;
+  FX.clear();
+  if (G.mode !== '3d' || G.screen !== 'hud') return;
+  const w = FX.w, h = FX.h;
+  for (let i = 0; i < G.units.length; i++) {
+    const u = G.units[i];
+    if (u.hp >= u.maxHp) continue;
+    const top = u.type === 'soldier' ? 1.95 : 1.75;
+    const p = FX.toScreen(u.x, top, u.z);
+    if (p[2] <= 0) continue;
+    const bw = u.type === 'soldier' ? 22 : 30, bh = 4;
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    ctx.fillRect(p[0] - bw / 2, p[1] - bh, bw, bh);
+    ctx.fillStyle = u.side === 'p' ? '#8fd25f' : '#e0603f';
+    ctx.fillRect(p[0] - bw / 2, p[1] - bh, bw * clamp(u.hp / u.maxHp, 0, 1), bh);
+  }
+  for (let i = 0; i < G.projs.length; i++) {
+    const pr = G.projs[i];
+    const k = pr.t / pr.dur;
+    const x = lerp(pr.x0, pr.x1, k), z = lerp(pr.z0, pr.z1, k);
+    const arc = pr.splash > 0 ? Math.sin(k * PI) * 3.2 : Math.sin(k * PI) * 0.3;
+    const p = FX.toScreen(x, 1.1 + arc, z);
+    if (p[2] <= 0) continue;
+    ctx.beginPath();
+    ctx.fillStyle = pr.splash > 0 ? '#f0c65a' : '#ffd9a0';
+    ctx.arc(p[0], p[1], pr.splash > 0 ? 2.6 : 1.8, 0, 6.2832);
+    ctx.fill();
+  }
+  for (let i = 0; i < G.fx.length; i++) {
+    const f = G.fx[i];
+    const k = f.t / f.life;
+    if (f.kind === 'tracer') {
+      const a = FX.toScreen(f.x, 1.1, f.z), b = FX.toScreen(f.x2, 1.1, f.z2);
+      ctx.strokeStyle = 'rgba(255,224,150,' + (1 - k).toFixed(2) + ')';
+      ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    } else if (f.kind === 'boom') {
+      const p = FX.toScreen(f.x, 0.6, f.z);
+      const rr = f.r * 10 * (0.35 + k * 1.1);
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(240,150,60,' + (0.65 * (1 - k)).toFixed(2) + ')';
+      ctx.arc(p[0], p[1], rr, 0, 6.2832); ctx.fill();
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(255,220,160,' + (0.8 * (1 - k)).toFixed(2) + ')';
+      ctx.lineWidth = 2; ctx.arc(p[0], p[1], rr * 1.25, 0, 6.2832); ctx.stroke();
+    }
+  }
+  if (G.sel && G.sel.hp > 0) {
+    const u = G.sel;
+    const p = FX.toScreen(u.x, 0.05, u.z);
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(217,162,39,.95)'; ctx.lineWidth = 2;
+    ctx.ellipse(p[0], p[1], 16, 7, 0, 0, 6.2832); ctx.stroke();
+  }
+}
+
+/* ---------------- وضع الرسم البسيط (بدون WebGL) ---------------- */
+function draw2D() {
+  const ctx = FX.ctx, w = FX.w, h = FX.h;
+  const X = function (x) { return w * 0.5 + x * (w / 24); };
+  const Y = function (z) { return h * 0.16 + (z + 34) * (h * 0.68 / 56); };
+  ctx.fillStyle = '#6d6448'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#5a5340'; ctx.fillRect(X(-5.2), Y(-24), X(5.2) - X(-5.2), Y(12) - Y(-24));
+  ctx.fillStyle = '#8d7f57'; ctx.fillRect(X(-7.5), Y(12), X(7.5) - X(-7.5), Y(24.5) - Y(12));
+  ctx.fillStyle = '#4a4f56'; ctx.fillRect(X(-7.5), Y(-36.5), X(7.5) - X(-7.5), Y(-24) - Y(-36.5));
+  ctx.fillStyle = '#c8b07a'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('قاعدتك', X(0), Y(18)); ctx.fillText('قاعدة العدو', X(0), Y(-30));
+  for (const u of G.units) {
+    const x = X(u.x), y = Y(u.z);
+    const r = u.type === 'soldier' ? 4 : (u.type === 'tank' ? 7 : 6);
+    ctx.beginPath();
+    ctx.fillStyle = u.side === 'p' ? '#9ab86a' : '#c96a4d';
+    if (u.type === 'soldier') ctx.arc(x, y, r, 0, 6.2832);
+    else if (u.type === 'tank') ctx.rect(x - r, y - r * 0.7, r * 2, r * 1.4);
+    else { ctx.moveTo(x, y - r); ctx.lineTo(x + r, y + r); ctx.lineTo(x - r, y + r); }
+    ctx.fill();
+    if (u.hp < u.maxHp) {
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - 9, y - r - 7, 18, 3);
+      ctx.fillStyle = u.side === 'p' ? '#8fd25f' : '#e0603f';
+      ctx.fillRect(x - 9, y - r - 7, 18 * clamp(u.hp / u.maxHp, 0, 1), 3);
+    }
+  }
+  for (const pr of G.projs) {
+    const k = pr.t / pr.dur;
+    ctx.beginPath(); ctx.fillStyle = '#ffd9a0';
+    ctx.arc(X(lerp(pr.x0, pr.x1, k)), Y(lerp(pr.z0, pr.z1, k)), 2.2, 0, 6.2832); ctx.fill();
+  }
+  for (const f of G.fx) {
+    const k = f.t / f.life;
+    if (f.kind === 'boom') {
+      ctx.beginPath(); ctx.fillStyle = 'rgba(240,150,60,' + (0.6 * (1 - k)).toFixed(2) + ')';
+      ctx.arc(X(f.x), Y(f.z), f.r * 9 * (0.4 + k), 0, 6.2832); ctx.fill();
+    }
+  }
+  if (G.sel && G.sel.hp > 0) {
+    ctx.beginPath(); ctx.strokeStyle = '#d9a227'; ctx.lineWidth = 2;
+    ctx.arc(X(G.sel.x), Y(G.sel.z), 13, 0, 6.2832); ctx.stroke();
+  }
+}
+
+/* ---------------- واجهة المستخدم ---------------- */
+const QUAL = [
+  { id: 'low', label: 'منخفضة', scale: 0.55 },
+  { id: 'mid', label: 'متوسطة', scale: 0.72 },
+  { id: 'high', label: 'عالية', scale: 0.95 }
+];
+let qIdx = 0;
+const screens = ['boot', 'title', 'stages', 'hud', 'result', 'error'];
+function showScreen(name) {
+  G.screen = name;
+  for (const s of screens) {
+    const el = $('screen-' + s);
+    if (el) el.classList.toggle('hidden', s !== name);
+  }
+  $('hud').classList.toggle('hidden', !(name === 'hud'));
+  $('screen-pause').classList.add('hidden');
+  if (window.Android && window.Android.setScreen) { try { window.Android.setScreen(name); } catch (e) { } }
+}
+function saveProgress() {
+  try { localStorage.setItem('sahra.v1', JSON.stringify({ u: G.unlocked, q: qIdx, s: G.sound ? 1 : 0 })); } catch (e) { }
+}
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem('sahra.v1');
+    if (!raw) return;
+    const o = JSON.parse(raw);
+    G.unlocked = clamp(o.u || 1, 1, 3);
+    qIdx = clamp(o.q || 0, 0, 2);
+    G.sound = !!o.s;
+  } catch (e) { }
+}
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function () { t.classList.add('hidden'); }, 1700);
+}
+function updateQualityLabels() {
+  const q = QUAL[qIdx];
+  $('btnQuality').textContent = 'جودة الرسم: ' + q.label;
+  $('btnQuality2').textContent = 'جودة الرسم: ' + q.label;
+  $('btnSound').textContent = 'الصوت: ' + (G.sound ? 'شغال' : 'مطفأ');
+  $('btnSound2').textContent = 'الصوت: ' + (G.sound ? 'شغال' : 'مطفأ');
+  if (R.ok) { R.scale = q.scale; resizeAll(); }
+}
+function updateHud() {
+  if (!G.baseP) return;
+  $('resSteel').textContent = Math.floor(G.res.s);
+  $('resMen').textContent = Math.floor(G.res.m);
+  $('hpP').style.width = (100 * G.baseP.hp / G.baseP.max).toFixed(1) + '%';
+  $('hpE').style.width = (100 * G.baseE.hp / G.baseE.max).toFixed(1) + '%';
+  const st = STAGES[G.stageIdx];
+  for (const k of ['soldier', 'tank', 'arty']) {
+    const d = UNIT[k];
+    const btn = document.querySelector('.unit-btn[data-unit="' + k + '"]');
+    if (!btn) continue;
+    const can = G.res.s >= d.cost.s && G.res.m >= d.cost.m;
+    btn.classList.toggle('off', !can);
+  }
+}
+function updateStanceBtn() {
+  const hold = G.stance === 'hold';
+  $('stanceLabel').textContent = hold ? 'دفاع' : 'هجوم';
+  $('stanceSub').textContent = hold ? 'الوحدات تثبت' : 'الوحدات تتقدّم';
+  $('btnStance').classList.toggle('stance', true);
+}
+function showSel(u) {
+  const p = $('selPanel');
+  if (!u || u.hp <= 0) { p.classList.add('hidden'); return; }
+  p.classList.remove('hidden');
+  const d = UNIT[u.type];
+  $('selName').textContent = (u.side === 'p' ? 'وحدتك: ' : 'عدو: ') + d.name;
+  $('selHp').style.width = (100 * u.hp / u.maxHp).toFixed(1) + '%';
+  $('selInfo').textContent = 'صحة ' + Math.ceil(u.hp) + '/' + Math.round(u.maxHp) + ' · ضرر ' + Math.round(u.dmg) + ' · مدى ' + d.range;
+}
+function buildStages() {
+  const list = $('stageList');
+  list.innerHTML = '';
+  STAGES.forEach(function (st, i) {
+    const locked = (i + 1) > G.unlocked;
+    const b = document.createElement('button');
+    b.className = 'stage-card' + (locked ? ' locked' : '');
+    b.innerHTML = '<div class="stage-num">' + (i + 1) + '</div>' +
+      '<div class="stage-meta"><div class="stage-name">' + st.name + '</div>' +
+      '<div class="stage-desc">' + st.desc + '</div>' +
+      '<div class="stage-tag">' + (locked ? 'مقفولة — اكسب المرحلة السابقة' : 'قاعدة العدو: ' + st.baseHP + ' صحة') + '</div></div>';
+    b.addEventListener('click', function () {
+      if (locked) { toast('المرحلة دي مقفولة'); return; }
+      startStage(i);
+    });
+    list.appendChild(b);
+  });
+}
+function startStage(i) {
+  resetStage(i);
+  seedBattleIntro();
+  showScreen('hud');
+  $('stageLabel').textContent = STAGES[i].name;
+  updateHud(); updateStanceBtn();
+  toast('المرحلة ' + (i + 1) + ': ' + STAGES[i].name);
+}
+function seedBattleIntro() {
+  /* لا شيء: الوحدات تبدأ فاضية */
+}
+function seedMenuScene() {
+  G.units = [];
+  G.baseP = { hp: 200, max: 200 };
+  G.baseE = { hp: 100, max: 100 };
+  const spots = [[-2.4, 9.4, 'soldier'], [1.8, 9.8, 'soldier'], [-0.4, 8.2, 'tank'], [3.4, 10.6, 'soldier'], [-3.6, 11.2, 'arty']];
+  for (const s of spots) {
+    const u = makeUnit('p', s[2]); u.x = s[0]; u.z = s[1]; G.units.push(u);
+  }
+  G.projs = []; G.fx = []; G.sel = null;
+}
+function endStage(win) {
+  if (G.over) return;
+  G.over = true;
+  if (win) {
+    if (G.stageIdx + 1 >= G.unlocked && G.stageIdx < 2) G.unlocked = G.stageIdx + 2;
+    saveProgress();
+  }
+  setTimeout(function () {
+    $('resTitle').textContent = win ? 'النصر لك' : 'سقطت قاعدتك';
+    $('resBody').textContent = win
+      ? 'تم تدمير قاعدة العدو في ' + Math.floor(G.elapsed) + ' ثانية.'
+      : 'العدو وصل لقاعدتك. جرّب تشكيل مختلف أو عزّز الدفاع.';
+    $('resStats').innerHTML = 'وحدات بنيتها: <b>' + G.stats.built + '</b><br>أعداء أسقطتهم: <b>' + G.stats.kills +
+      '</b><br>وحدات خسرتها: <b>' + G.stats.lost + '</b>';
+    $('btnNext').classList.toggle('hidden', !(win && G.stageIdx < 2));
+    showScreen('result');
+    $('screen-result').classList.remove('hidden');
+  }, 700);
+}
+function recruit(type) {
+  if (G.screen !== 'hud' || G.paused || G.over) return;
+  const d = UNIT[type];
+  if (G.res.s < d.cost.s || G.res.m < d.cost.m) { toast('الموارد مش كافية'); return; }
+  const before = G.units.length;
+  if (!spawnUnit('p', type)) { toast('الحد الأقصى للوحدات'); return; }
+  G.res.s -= d.cost.s; G.res.m -= d.cost.m;
+  G.stats.built++;
+  SFX.build();
+  updateHud();
+}
+function pickUnit(px, py) {
+  let best = null, bd = 42;
+  for (const u of G.units) {
+    if (u.side !== 'p') continue;
+    const p = FX.toScreen(u.x, u.type === 'soldier' ? 1.0 : 0.9, u.z);
+    if (p[2] <= 0) continue;
+    const d = Math.hypot(p[0] - px, p[1] - py);
+    if (d < bd) { bd = d; best = u; }
+  }
+  return best;
+}
+function resizeAll() {
+  const w = window.innerWidth, h = window.innerHeight;
+  if (R.ok) R.resize(w, h);
+  FX.resize(w, h);
+}
+function onRenderLost() {
+  $('errTitle').textContent = 'الرسم توقف';
+  $('errBody').textContent = 'المتصفح فقد سياق الرسم ثلاثي الأبعاد. أعد تحميل اللعبة أو شغّل الوضع البسيط.';
+  showScreen('error');
+  $('screen-error').classList.remove('hidden');
+}
+
+/* ---------------- تشغيل ---------------- */
+let lastTs = 0, fpsT = 0, fpsN = 0, slowT = 0;
+function frame(ts) {
+  requestAnimationFrame(frame);
+  if (!lastTs) lastTs = ts;
+  let dt = (ts - lastTs) / 1000; lastTs = ts;
+  if (dt > 0.12) dt = 0.12;
+  if (dt <= 0) dt = 0.016;
+  G.camT += dt;
+  if (G.screen === 'hud' && !G.paused && !G.over) updateSim(dt);
+  if (G.mode === '3d' && R.ok) { drawScene(); drawOverlay(); }
+  else { FX.clear(); drawScene(); }
+  /* قياس الأداء وتخفيض الجودة تلقائيًا */
+  fpsT += dt; fpsN++;
+  if (fpsT >= 1.5) {
+    const fps = fpsN / fpsT; fpsT = 0; fpsN = 0;
+    window.__fps = Math.round(fps);
+    if (fps < 22 && qIdx > 0) { slowT += 1.5; } else slowT = 0;
+    if (slowT >= 3) { slowT = 0; qIdx = Math.max(0, qIdx - 1); updateQualityLabels(); saveProgress(); toast('خفّضنا الجودة عشان الأداء'); }
+  }
+}
+function boot() {
+  loadProgress();
+  FX.init($('fx'));
+  const force2d = /(?:^|[?&])nogl=1/.test(location.search);
+  const okGl = !force2d && R.init($('gl'));
+  G.mode = okGl ? '3d' : '2d';
+  if (!okGl) {
+    G.mode = '2d';
+    $('errTitle').textContent = 'الرسم ثلاثي الأبعاد مش متاح';
+    $('errBody').textContent = 'المتصفح أو الجهاز مش بيدعم WebGL. اللعبة هتشتغل بالوضع البسيط (رسم ثنائي الأبعاد) بنفس اللعب.';
+    showScreen('error');
+    $('screen-error').classList.remove('hidden');
+  } else {
+    R.scale = QUAL[qIdx].scale;
+    resizeAll();
+    seedMenuScene();
+    showScreen('title');
+  }
+  updateQualityLabels();
+  window.addEventListener('resize', function () { resizeAll(); });
+  window.addEventListener('orientationchange', function () { setTimeout(resizeAll, 200); });
+
+  $('btnFallback').addEventListener('click', function () {
+    G.mode = '2d';
+    showScreen('title');
+    seedMenuScene();
+  });
+  $('btnPlay').addEventListener('click', function () { buildStages(); showScreen('stages'); });
+  $('btnBackTitle').addEventListener('click', function () { showScreen('title'); seedMenuScene(); });
+  $('btnQuality').addEventListener('click', cycleQuality);
+  $('btnQuality2').addEventListener('click', cycleQuality);
+  function cycleQuality() { qIdx = (qIdx + 1) % QUAL.length; updateQualityLabels(); saveProgress(); }
+  $('btnSound').addEventListener('click', toggleSound);
+  $('btnSound2').addEventListener('click', toggleSound);
+  function toggleSound() { G.sound = !G.sound; if (G.sound) { SFX.ready(); SFX.build(); } updateQualityLabels(); saveProgress(); }
+  document.querySelectorAll('.unit-btn[data-unit]').forEach(function (b) {
+    b.addEventListener('click', function () { recruit(b.getAttribute('data-unit')); });
+  });
+  $('btnStance').addEventListener('click', function () {
+    G.stance = G.stance === 'attack' ? 'hold' : 'attack';
+    updateStanceBtn();
+    toast(G.stance === 'hold' ? 'وضع الدفاع: الوحدات تثبت مكانها' : 'وضع الهجوم: الوحدات تتقدّم');
+  });
+  $('btnPause').addEventListener('click', function () {
+    G.paused = true; $('screen-pause').classList.remove('hidden');
+  });
+  $('btnResume').addEventListener('click', function () { G.paused = false; $('screen-pause').classList.add('hidden'); });
+  $('btnRestart').addEventListener('click', function () { $('screen-pause').classList.add('hidden'); startStage(G.stageIdx); });
+  $('btnQuit').addEventListener('click', function () { $('screen-pause').classList.add('hidden'); G.paused = false; showScreen('title'); seedMenuScene(); });
+  $('btnRetry').addEventListener('click', function () { startStage(G.stageIdx); });
+  $('btnToMenu').addEventListener('click', function () { showScreen('title'); seedMenuScene(); });
+  $('btnNext').addEventListener('click', function () { startStage(Math.min(2, G.stageIdx + 1)); });
+  $('selClose').addEventListener('click', function () { G.sel = null; showSel(null); });
+  $('gl').addEventListener('pointerdown', function (e) {
+    if (G.screen !== 'hud' || G.paused || G.over) return;
+    const r = $('gl').getBoundingClientRect();
+    const u = pickUnit(e.clientX - r.left, e.clientY - r.top);
+    if (u) { G.sel = u; showSel(u); }
+    else { G.sel = null; showSel(null); }
+  });
+  window.__back = function () {
+    if (G.screen === 'hud') {
+      if (G.paused) { G.paused = false; $('screen-pause').classList.add('hidden'); }
+      else { G.paused = true; $('screen-pause').classList.remove('hidden'); }
+    } else if (G.screen === 'stages') { showScreen('title'); seedMenuScene(); }
+    else if (G.screen === 'title') { return false; }
+    return true;
+  };
+  window.__dbg = { G: G, R: R, recruit: recruit, startStage: startStage, updateSim: updateSim, STAGES: STAGES, UNIT: UNIT };
+  /* أدوات فحص محلية (بدون شبكة) */
+  try {
+    const qp = new URLSearchParams(location.search);
+    if (qp.has('stage')) {
+      G.unlocked = 3;
+      const si = clamp(parseInt(qp.get('stage'), 10) || 0, 0, 2);
+      startStage(si);
+      const sim1 = parseFloat(qp.get('sim') || '0');
+      for (let k = 0; k < sim1 * 30; k++) updateSim(1 / 30);
+      if (qp.get('auto')) {
+        const plan = ['tank', 'soldier', 'soldier', 'arty', 'tank', 'soldier'];
+        for (let k = 0; k < plan.length; k++) { G.res.s += 200; G.res.m += 100; recruit(plan[k]); }
+      }
+      const sim2 = parseFloat(qp.get('sim2') || '0');
+      for (let k = 0; k < sim2 * 30; k++) updateSim(1 / 30);
+      if (qp.get('sel')) { if (G.units.length) { G.sel = G.units[0]; showSel(G.sel); } }
+      if (qp.get('pause')) { G.paused = true; $('screen-pause').classList.remove('hidden'); }
+    }
+    if (qp.get('screen') === 'stages') { buildStages(); showScreen('stages'); }
+  } catch (e) { }
+  requestAnimationFrame(frame);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+})();
+
+</script>
+</body>
+</html>
